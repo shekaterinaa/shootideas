@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Shoot Ideas — AI Studio</title>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,700&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #09090b; --text: #f4f4f5; --text-muted: #a1a1aa;
+            --accent: #d4a373; --glass-bg: rgba(255,255,255,0.03);
+            --glass-border: rgba(255,255,255,0.08); --input-bg: rgba(0,0,0,0.2);
+        }
+        * { box-sizing: border-box; }
+        body {
+            font-family: 'Inter', sans-serif; background: var(--bg); color: var(--text);
+            margin: 0; padding: 60px 20px; display: flex; justify-content: center;
+            min-height: 100vh; -webkit-font-smoothing: antialiased;
+        }
+        .bg-aura { position: fixed; top:0; left:0; width:100%; height:100%; z-index:-1; overflow:hidden; }
+        .bg-aura::before {
+            content:''; position:absolute; top:-20%; left:-10%; width:60vw; height:60vw;
+            background: radial-gradient(circle, rgba(212,163,115,0.15) 0%, transparent 70%);
+            border-radius:50%; animation: float 20s infinite alternate;
+        }
+        @keyframes float { 100% { transform: translate(10%, 10%) scale(1.1); } }
+        .container { max-width: 800px; width: 100%; position: relative; z-index: 1; }
+        h1 { font-family:'Playfair Display', serif; font-size:3.5rem; margin:0 0 16px; background:linear-gradient(to right,#fff,#a1a1aa); -webkit-background-clip:text; -webkit-text-fill-color:transparent; }
+        .subtitle { color:var(--text-muted); font-size:1.1rem; margin:0 0 48px; line-height:1.6; max-width:85%; }
+        .glass-card { background:var(--glass-bg); border:1px solid var(--glass-border); border-radius:24px; padding:32px; margin-bottom:24px; backdrop-filter:blur(20px); }
+        .section-title { font-size:0.75rem; text-transform:uppercase; letter-spacing:0.15em; color:var(--accent); margin:0 0 20px; font-weight:600; display:flex; align-items:center; }
+        .section-title span { background:var(--accent); color:#000; border-radius:50%; width:24px; height:24px; display:inline-flex; justify-content:center; align-items:center; margin-right:12px; font-size:0.7rem; font-weight:bold; }
+        label { display:block; font-size:0.85rem; font-weight:500; margin-bottom:10px; color:#e4e4e7; }
+        input[type="text"], textarea, select { width:100%; padding:16px; border:1px solid rgba(255,255,255,0.1); border-radius:14px; font-family:inherit; font-size:1rem; background:var(--input-bg); color:var(--text); margin-bottom:20px; }
+        input:focus, textarea:focus, select:focus { outline:none; border-color:var(--accent); }
+        .grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:20px; }
+        .btn { background:var(--text); color:#000; border:none; padding:20px 32px; border-radius:14px; font-size:1rem; font-weight:600; cursor:pointer; width:100%; transition:0.3s; }
+        .btn:hover { background:var(--accent); transform:translateY(-2px); }
+        .btn:disabled { background:#3f3f46; color:#a1a1aa; cursor:not-allowed; }
+        .result { margin-top:32px; padding:40px; background:rgba(255,255,255,0.02); border-radius:24px; border:1px solid rgba(255,255,255,0.05); display:none; }
+        .result h3 { font-family:'Playfair Display', serif; color:var(--accent); margin-top:0; }
+        .idea-card { padding:20px; border:1px solid rgba(255,255,255,0.1); border-radius:16px; margin-bottom:16px; cursor:pointer; transition:0.3s; }
+        .idea-card:hover { border-color:var(--accent); background:rgba(212,163,115,0.05); }
+        .idea-card h4 { margin:0 0 10px; color:#fff; }
+        .idea-card p { margin:0; color:var(--text-muted); line-height:1.6; }
+        .ref-image { max-width:100%; border-radius:16px; margin-top:20px; display:none; }
+        .loader { display:none; text-align:center; padding:20px; color:var(--accent); }
+        
+        /* Стили для кнопок */
+        .action-buttons { display: flex; flex-direction: column; gap: 10px; margin-top: 20px; }
+        .btn-outline { background: transparent; color: var(--accent); border: 1px solid var(--accent); }
+        .btn-outline:hover { background: rgba(212,163,115,0.1); transform: translateY(-2px); }
+    </style>
+</head>
+<body>
+    <div class="bg-aura"></div>
+    <div class="container">
+        <h1>Shoot Ideas</h1>
+        <p class="subtitle">Ваш персональный арт-ассистент. Опишите детали съёмки, получите 3 проработанные концепции и визуальный референс на выбор.</p>
+
+        <div class="glass-card">
+            <div class="section-title"><span>01</span> Условия съёмки</div>
+            
+            <label>Локация (студия, улица, крыша, природа...)</label>
+            <input type="text" id="location" placeholder="Например: крыша с видом на город или светлая студия">
+            
+            <div class="grid-2">
+                <div><label>Время суток</label>
+                    <select id="time"><option>День</option><option>Закат</option><option>Ночь</option><option>Рассвет</option></select>
+                </div>
+                <div><label>Погода</label>
+                    <select id="weather"><option>Ясно</option><option>Облачно</option><option>Дождь</option><option>Туман</option></select>
+                </div>
+            </div>
+
+            <label>Тип съёмки</label>
+            <select id="shoot_type">
+                <option>Портрет</option>
+                <option>Стрит</option>
+                <option>Пейзаж</option>
+                <option>Fashion</option>
+                <option>Fine Art</option>
+                <option>Beauty</option>
+                <option>Event</option>
+            </select>
+
+            <label>Задумка и модель (кратко: идея, пол, внешность, одежда)</label>
+            <textarea id="model" rows="2" placeholder="Девушка, рыжие волосы, черный кожаный плащ, задумка: городская романтика"></textarea>
+
+            <!-- Убрано слово "необязательно", расширена подсказка -->
+            <label>Реквизит</label>
+            <input type="text" id="props" placeholder="Например: зонт, стул, книга, цветы, аксессуары, шляпа, очки, украшения...">
+
+            <button class="btn" id="ideasBtn" onclick="getIdeas()">Предложить 3 идеи</button>
+        </div>
+
+        <div id="ideasBox" class="result">
+            <h3>Выберите концепцию</h3>
+            <div id="ideasList"></div>
+        </div>
+
+        <div id="refBox" class="result">
+            <h3>Референс</h3>
+            <div id="loader" class="loader">Генерирую изображение...</div>
+            <img id="refImage" class="ref-image" />
+            <p id="refError" style="color:#f87171; display:none;"></p>
+            
+            <div class="action-buttons" id="actionButtons" style="display:none;">
+                <button class="btn" onclick="openBrief()" style="background:var(--accent);">Открыть бриф для печати</button>
+                <button class="btn btn-outline" onclick="downloadImage()">Скачать референс (JPG)</button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        let currentIdeas = [];
+        let currentChecklist = "";
+        let selectedIdeaTitle = "";
+        let selectedIdeaDesc = "";
+
+        async function getIdeas() {
+            const btn = document.getElementById('ideasBtn');
+            btn.disabled = true; btn.textContent = 'Думаю...';
+            document.getElementById('ideasBox').style.display = 'none';
+            document.getElementById('refBox').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('location', document.getElementById('location').value);
+            formData.append('time', document.getElementById('time').value);
+            formData.append('weather', document.getElementById('weather').value);
+            formData.append('shoot_type', document.getElementById('shoot_type').value);
+            formData.append('model', document.getElementById('model').value);
+            formData.append('props', document.getElementById('props').value);
+
+            try {
+                const resp = await fetch('/generate_ideas', { method: 'POST', body: formData });
+                const data = await resp.json();
+                if (data.error) throw new Error(data.error);
+
+                let ideas = [];
+                let checklist = "Не удалось сгенерировать чек-лист.";
+                try {
+                    let parsed = JSON.parse(data.ideas);
+                    ideas = parsed.ideas || [];
+                    
+                    if (parsed.checklist && typeof parsed.checklist === 'object') {
+                        checklist = JSON.stringify(parsed.checklist, null, 2);
+                    } else if (parsed.checklist) {
+                        checklist = parsed.checklist;
+                    }
+                    
+                    checklist = checklist.replace(/###/g, '');
+                    
+                } catch(e) {
+                    console.error("Ошибка парсинга JSON", e);
+                }
+                
+                currentIdeas = ideas;
+                currentChecklist = checklist;
+
+                if (ideas.length > 0) {
+                    let html = '';
+                    ideas.forEach((idea, index) => {
+                        const safeTitle = (idea.title || `Вариант ${index+1}`).replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                        const safeDesc = (idea.description || '').replace(/'/g, "\\'").replace(/"/g, "&quot;");
+                        html += `<div class="idea-card" onclick="selectIdea(${index}, '${safeTitle}', '${safeDesc}')">
+                            <h4>${idea.title}</h4>
+                            <p>${idea.description}</p>
+                        </div>`;
+                    });
+                    document.getElementById('ideasList').innerHTML = html;
+                } else {
+                    document.getElementById('ideasList').innerHTML = `<div class="idea-card"><p style="white-space: pre-wrap;">${data.ideas}</p></div>`;
+                }
+                
+                document.getElementById('ideasBox').style.display = 'block';
+            } catch(e) {
+                alert('Ошибка: ' + e.message);
+            } finally {
+                btn.disabled = false; btn.textContent = 'Предложить 3 идеи';
+            }
+        }
+
+        async function selectIdea(id, title, desc) {
+            selectedIdeaTitle = title;
+            selectedIdeaDesc = desc;
+            
+            document.getElementById('refBox').style.display = 'block';
+            document.getElementById('loader').style.display = 'block';
+            document.getElementById('refImage').style.display = 'none';
+            document.getElementById('refError').style.display = 'none';
+            document.getElementById('actionButtons').style.display = 'none';
+
+            const formData = new FormData();
+            formData.append('idea', `${title}: ${desc}`);
+            formData.append('location', document.getElementById('location').value);
+            formData.append('time', document.getElementById('time').value);
+            formData.append('weather', document.getElementById('weather').value);
+            formData.append('shoot_type', document.getElementById('shoot_type').value);
+            formData.append('model', document.getElementById('model').value); 
+            formData.append('props', document.getElementById('props').value); 
+
+            try {
+                const resp = await fetch('/generate_reference', { method: 'POST', body: formData });
+                const data = await resp.json();
+                
+                if (data.image) {
+                    document.getElementById('refImage').src = 'data:image/jpeg;base64,' + data.image;
+                    document.getElementById('refImage').style.display = 'block';
+                    document.getElementById('actionButtons').style.display = 'flex'; // Показываем кнопки
+                } else {
+                    throw new Error(data.error || 'Не удалось сгенерировать');
+                }
+            } catch(e) {
+                document.getElementById('refError').textContent = 'Не удалось сгенерировать референс: ' + e.message;
+                document.getElementById('refError').style.display = 'block';
+            } finally {
+                document.getElementById('loader').style.display = 'none';
+            }
+        }
+
+        function openBrief() {
+            const title = selectedIdeaTitle;
+            const desc = selectedIdeaDesc;
+            const checklist = currentChecklist;
+            const imgSrc = document.getElementById('refImage').src;
+
+            const briefHTML = `
+                <!DOCTYPE html>
+                <html lang="ru">
+                <head>
+                    <meta charset="UTF-8">
+                    <title>Бриф: ${title}</title>
+                    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600&family=Playfair+Display:ital,wght@0,500;0,700&display=swap" rel="stylesheet">
+                    <style>
+                        body { font-family: 'Inter', sans-serif; background: #fff; color: #000; margin: 0; padding: 40px; max-width: 800px; margin: 0 auto; line-height: 1.6; }
+                        h1 { font-family: 'Playfair Display', serif; border-bottom: 2px solid #d4a373; padding-bottom: 10px; margin-top: 0; }
+                        h2 { color: #d4a373; font-family: 'Playfair Display', serif; margin-top: 30px; }
+                        .img-container { margin: 20px 0; }
+                        img { max-width: 100%; border-radius: 8px; border: 1px solid #eee; }
+                        .checklist { background: #f9f9f9; padding: 20px; border-radius: 8px; white-space: pre-wrap; font-size: 0.95rem; border-left: 4px solid #d4a373;}
+                        .btn-print { padding: 12px 24px; background: #d4a373; color: #fff; border: none; border-radius: 8px; cursor: pointer; font-size: 1rem; font-weight: bold; margin-bottom: 20px; display: inline-block; }
+                        .btn-print:hover { background: #b88a5c; }
+                        .page-break { page-break-before: always; break-before: page; }
+                        @media print { body { padding: 0; } .no-print { display: none; } }
+                    </style>
+                </head>
+                <body>
+                    <button class="no-print btn-print" onclick="window.print()">🖨️ Сохранить в PDF</button>
+                    <h1>Shoot Ideas: Ваш бриф</h1>
+                    <h2>Концепция</h2>
+                    <p style="font-size: 1.1rem; font-weight: 500;">${title}</p>
+                    <p>${desc}</p>
+                    <div class="page-break">
+                        <h2>Визуальный референс</h2>
+                        <div class="img-container">
+                            <img src="${imgSrc}" alt="Референс" />
+                        </div>
+                    </div>
+                    <div class="page-break">
+                        <h2>Чек-лист фотографа</h2>
+                        <div class="checklist">${checklist}</div>
+                    </div>
+                </body>
+                </html>
+            `;
+
+            const newWindow = window.open();
+            newWindow.document.write(briefHTML);
+            newWindow.document.close();
+        }
+
+        // ✅ ФУНКЦИЯ ДЛЯ СКАЧИВАНИЯ КАРТИНКИ
+        function downloadImage() {
+            const img = document.getElementById('refImage');
+            if (!img.src) return;
+
+            // Создаем временную ссылку
+            const link = document.createElement('a');
+            link.href = img.src;
+            // Задаем имя файла (можно использовать название концепции)
+            link.download = `Референс_${selectedIdeaTitle.replace(/[^a-zA-Zа-яА-Я0-9]/g, '_')}.jpg`;
+            
+            // Добавляем в документ, кликаем и удаляем
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
+        }
+    </script>
+</body>
+</html>
