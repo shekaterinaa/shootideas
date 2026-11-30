@@ -87,7 +87,6 @@
             <label>Задумка и модель (кратко: идея, пол, внешность, одежда)</label>
             <textarea id="model" rows="2" placeholder="Девушка, рыжие волосы, черный кожаный плащ, задумка: городская романтика"></textarea>
 
-            <!-- Убрано слово "необязательно", расширена подсказка -->
             <label>Реквизит</label>
             <input type="text" id="props" placeholder="Например: зонт, стул, книга, цветы, аксессуары, шляпа, очки, украшения...">
 
@@ -270,7 +269,7 @@
             newWindow.document.close();
         }
 
-        // ✅ ФУНКЦИЯ ДЛЯ СКАЧИВАНИЯ КАРТИНКИ
+        // ФУНКЦИЯ ДЛЯ СКАЧИВАНИЯ КАРТИНКИ
         function downloadImage() {
             const img = document.getElementById('refImage');
             if (!img.src) return;
